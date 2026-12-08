@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Vasnubawans Asnas Jay</string>
+    <string name="app_masthead">VASNUBAWANS ASNAS JAY</string>
+    <string name="app_subtitle">Obituaries, Memorial Notices &amp; Religious Ceremonies</string>
+    <string name="select_notice_type">Select Notice Type</string>
+    <string name="templates_count">6 Templates</string>
+    <string name="nav_create_notice">Create</string>
+    <string name="nav_public_board">Daily Pages</string>
+    <string name="nav_saved_notices">Saved</string>
+    <string name="content_desc_app_logo">Vasnubawans Asnas Jay memorial lotus and diya emblem</string>
+    <string name="content_desc_deceased_photo">Photograph of deceased person</string>
+    <string name="content_desc_back">Navigate back</string>
+    <string name="content_desc_delete">Delete item</string>
+    <string name="content_desc_map_pin">Selected map location pin</string>
+    <string name="content_desc_notice_preview">Generated newspaper notice preview</string>
+    <string name="auth_google_sign_in">Continue with Google (1-Tap)</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="payment_gate_badge">₹100 • 5 MONTHS SERVICE</string>
+    <string name="payment_gate_description">Free for 3 days from app upload date. After 3 days, pay ₹100 to continue full service for 5 months across all six categories with photos, map QR codes, JPG/PNG/PDF exports, and public sharing.</string>
+</resources>

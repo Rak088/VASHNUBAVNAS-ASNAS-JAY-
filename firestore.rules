@@ -1,0 +1,256 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'rakesh.handoo088@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidAuthMethod(method) {
+      return method in ['CAPTCHA_GOOGLE', 'GOOGLE', 'PHONE_OTP'];
+    }
+
+    function isValidUpiApp(app) {
+      return app in ['Google Pay', 'Paytm', 'PhonePe', 'Other UPI', 'UPI QR'];
+    }
+
+    function isValidNoticeCategory(cat) {
+      return cat in [
+        'OBITUARY',
+        'TENTH_DAY_KRIYE',
+        'CREMATION',
+        'REMBERANCE',
+        'SHADMOS_AND_MASVAR',
+        'MOURNING_FROM_MALYUN_SIDE'
+      ];
+    }
+
+    function isValidTransactionRef(ref) {
+      return ref is string
+        && ref.size() >= 8
+        && ref.size() <= 64
+        && ref.matches('^[A-Za-z0-9._-]+$');
+    }
+
+    function hasValidProfileBaseFields(data, userId) {
+      return data.userId == userId
+        && data.phoneNumber is string && data.phoneNumber.size() <= 20
+        && data.email is string && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() <= 80
+        && isValidAuthMethod(data.authMethod)
+        && data.payeeNumber == '9797455459'
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUnpaidProfile(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'phoneNumber', 'email', 'displayName', 'authMethod',
+          'paymentStatus', 'amountPaidInr', 'paidViaApp', 'upiTransactionRef',
+          'payeeNumber', 'createdAt', 'updatedAt'
+        ])
+        && hasValidProfileBaseFields(data, userId)
+        && data.paymentStatus == 'UNPAID'
+        && data.amountPaidInr == 0
+        && data.paidViaApp == ''
+        && data.upiTransactionRef == ''
+        && !('paidAt' in data);
+    }
+
+    function isValidPaidProfile(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'phoneNumber', 'email', 'displayName', 'authMethod',
+          'paymentStatus', 'amountPaidInr', 'paidViaApp', 'upiTransactionRef',
+          'payeeNumber', 'createdAt', 'updatedAt', 'paidAt'
+        ])
+        && hasValidProfileBaseFields(data, userId)
+        && data.paymentStatus == 'PAID'
+        && data.amountPaidInr == 100
+        && isValidUpiApp(data.paidViaApp)
+        && isValidTransactionRef(data.upiTransactionRef)
+        && isValidTimestamp(data.paidAt);
+    }
+
+    function isValidPaymentRecord(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'amountInr', 'currency', 'payeeNumber', 'payeeVpa',
+          'upiApp', 'transactionRef', 'verificationMethod', 'status',
+          'payerPhone', 'createdAt'
+        ])
+        && data.userId == userId
+        && data.amountInr == 100
+        && data.currency == 'INR'
+        && data.payeeNumber == '9797455459'
+        && data.payeeVpa is string && data.payeeVpa.size() >= 3 && data.payeeVpa.size() <= 80 && data.payeeVpa.matches('^[^\\s@]+@[^\\s@]+$')
+        && isValidUpiApp(data.upiApp)
+        && isValidTransactionRef(data.transactionRef)
+        && data.verificationMethod in ['UPI_INTENT_CALLBACK', 'MANUAL_UTR_ENTRY']
+        && data.status == 'PAID'
+        && data.payerPhone is string && data.payerPhone.size() <= 20
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasOnly([
+          'announcementTitle', 'announcementMessage', 'announcementActive',
+          'latestVersionName', 'latestVersionCode', 'updateNotes',
+          'playStoreUrl', 'supportMessage', 'gpayUpiId', 'gpayQrPayload',
+          'updatedByEmail', 'updatedAt'
+        ])
+        && data.announcementTitle is string && data.announcementTitle.size() <= 100
+        && data.announcementMessage is string && data.announcementMessage.size() <= 500
+        && data.announcementActive is bool
+        && data.latestVersionName is string && data.latestVersionName.size() <= 24
+        && data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 9999
+        && data.updateNotes is string && data.updateNotes.size() <= 400
+        && data.playStoreUrl is string && data.playStoreUrl.size() <= 240
+        && (data.playStoreUrl == '' || data.playStoreUrl.matches('^https://play\\.google\\.com/.*$'))
+        && data.supportMessage is string && data.supportMessage.size() <= 240
+        && (!('gpayUpiId' in data) || (data.gpayUpiId is string && data.gpayUpiId.size() <= 120 && (data.gpayUpiId == '' || data.gpayUpiId.matches('^[^\\s@]+@[^\\s@]+$'))))
+        && (!('gpayQrPayload' in data) || (data.gpayQrPayload is string && data.gpayQrPayload.size() <= 400 && (data.gpayQrPayload == '' || data.gpayQrPayload.matches('^upi://pay\\?.*$'))))
+        && data.updatedByEmail == 'rakesh.handoo088@gmail.com'
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasValidPublicNoticeFields(data) {
+      return data.keys().hasOnly([
+          'authorUid', 'authorName', 'category', 'language', 'deceasedName',
+          'heading', 'bodyText', 'ceremonySummary', 'cityOrArea',
+          'contactNumbers', 'mapsUrl', 'photoBase64', 'pinned', 'createdAt', 'updatedAt'
+        ])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 80
+        && isValidNoticeCategory(data.category)
+        && data.language in ['ENGLISH', 'HINDI']
+        && data.deceasedName is string && data.deceasedName.size() >= 1 && data.deceasedName.size() <= 120
+        && data.heading is string && data.heading.size() >= 1 && data.heading.size() <= 160
+        && data.bodyText is string && data.bodyText.size() >= 1 && data.bodyText.size() <= 3500
+        && data.ceremonySummary is string && data.ceremonySummary.size() <= 300
+        && data.cityOrArea is string && data.cityOrArea.size() <= 120
+        && data.contactNumbers is string && data.contactNumbers.size() <= 160
+        && data.mapsUrl is string && data.mapsUrl.size() <= 300
+        && (data.mapsUrl == '' || data.mapsUrl.matches('^https://www\\.google\\.com/maps/.*$'))
+        && (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 360000))
+        && data.pinned is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidUnpaidProfile(request.resource.data, userId);
+
+      allow update: if isOwner(userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (resource.data.paymentStatus == 'UNPAID' && isValidUnpaidProfile(request.resource.data, userId))
+          || (resource.data.paymentStatus == 'UNPAID' && isValidPaidProfile(request.resource.data, userId))
+          || (
+            resource.data.paymentStatus == 'PAID'
+            && isValidPaidProfile(request.resource.data, userId)
+            && request.resource.data.paymentStatus == resource.data.paymentStatus
+            && request.resource.data.amountPaidInr == resource.data.amountPaidInr
+            && request.resource.data.payeeNumber == resource.data.payeeNumber
+            && (
+              (
+                request.resource.data.paidViaApp == resource.data.paidViaApp
+                && request.resource.data.upiTransactionRef == resource.data.upiTransactionRef
+                && request.resource.data.paidAt == resource.data.paidAt
+              )
+              || (
+                request.resource.data.paidAt > resource.data.paidAt
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      match /payments/{paymentId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidPaymentRecord(request.resource.data, userId);
+        allow update, delete: if false;
+      }
+    }
+
+    function isValidGuestAuthorUid(uid) {
+      return uid is string && uid.matches('^guest_[A-Za-z0-9_-]{8,40}$');
+    }
+
+    function isValidPublicAuthorUid(uid) {
+      return isAuthenticated()
+        ? (uid == request.auth.uid)
+        : isValidGuestAuthorUid(uid);
+    }
+
+    match /appConfig/{docId} {
+      allow read: if docId == 'global';
+      allow create, update: if isAdmin()
+        && docId == 'global'
+        && isValidAppConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    function isValidPublicComment(data, noticeId) {
+      return data.keys().hasOnly([
+          'noticeId', 'authorUid', 'authorName', 'message', 'createdAt'
+        ])
+        && data.noticeId == noticeId
+        && isValidPublicAuthorUid(data.authorUid)
+        && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && isValidTimestamp(data.createdAt);
+    }
+
+    match /publicNotices/{noticeId} {
+      allow read: if true;
+
+      allow create: if hasValidPublicNoticeFields(request.resource.data)
+        && isValidPublicAuthorUid(request.resource.data.authorUid)
+        && (request.resource.data.pinned == false || isAdmin());
+
+      allow update: if hasValidPublicNoticeFields(request.resource.data)
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          isAdmin()
+          || (
+            isOwner(resource.data.authorUid)
+            && request.resource.data.pinned == resource.data.pinned
+          )
+        );
+
+      allow delete: if isAdmin() || isOwner(resource.data.authorUid);
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isValidPublicComment(request.resource.data, noticeId);
+        allow update: if false;
+        allow delete: if isAdmin() || isOwner(resource.data.authorUid);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

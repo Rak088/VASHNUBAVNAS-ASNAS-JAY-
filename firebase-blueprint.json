@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserAccessProfile": {
+      "title": "User Access Profile",
+      "description": "Stores each authenticated Obitury user's login identity and optional support/access metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "authMethod": { "type": "string", "enum": ["CAPTCHA_GOOGLE", "GOOGLE", "PHONE_OTP"] },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PAID"] },
+        "amountPaidInr": { "type": "integer" },
+        "paidViaApp": { "type": "string" },
+        "upiTransactionRef": { "type": "string" },
+        "payeeNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "paidAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "phoneNumber", "email", "displayName", "authMethod",
+        "paymentStatus", "amountPaidInr", "paidViaApp", "upiTransactionRef",
+        "payeeNumber", "createdAt", "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "UPI Payment Record",
+      "description": "Immutable receipt record for voluntary UPI contributions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["INR"] },
+        "payeeNumber": { "type": "string" },
+        "payeeVpa": { "type": "string" },
+        "upiApp": { "type": "string", "enum": ["Google Pay", "Paytm", "PhonePe", "Other UPI", "UPI QR"] },
+        "transactionRef": { "type": "string" },
+        "verificationMethod": { "type": "string", "enum": ["UPI_INTENT_CALLBACK", "MANUAL_UTR_ENTRY"] },
+        "status": { "type": "string", "enum": ["PAID"] },
+        "payerPhone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "amountInr", "currency", "payeeNumber", "payeeVpa",
+        "upiApp", "transactionRef", "verificationMethod", "status",
+        "payerPhone", "createdAt"
+      ]
+    },
+    "AppLiveConfig": {
+      "title": "Admin Live App Configuration",
+      "description": "Admin-managed live announcement banner, helpline details, and Google Play Store update alert visible to all app users.",
+      "type": "object",
+      "properties": {
+        "announcementTitle": { "type": "string" },
+        "announcementMessage": { "type": "string" },
+        "announcementActive": { "type": "boolean" },
+        "latestVersionName": { "type": "string" },
+        "latestVersionCode": { "type": "integer" },
+        "updateNotes": { "type": "string" },
+        "playStoreUrl": { "type": "string" },
+        "supportMessage": { "type": "string" },
+        "gpayUpiId": { "type": "string" },
+        "gpayQrPayload": { "type": "string" },
+        "updatedByEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "announcementTitle", "announcementMessage", "announcementActive",
+        "latestVersionName", "latestVersionCode", "updateNotes",
+        "playStoreUrl", "supportMessage", "updatedByEmail", "updatedAt"
+      ]
+    },
+    "PublicNotice": {
+      "title": "Public Community Notice",
+      "description": "Publicly shared obituary, kriya, cremation, remembrance, shadmos/masvar, or malyun notice visible to all Obitury app users.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "OBITUARY",
+            "TENTH_DAY_KRIYE",
+            "CREMATION",
+            "REMBERANCE",
+            "SHADMOS_AND_MASVAR",
+            "MOURNING_FROM_MALYUN_SIDE"
+          ]
+        },
+        "language": { "type": "string", "enum": ["ENGLISH", "HINDI"] },
+        "deceasedName": { "type": "string" },
+        "heading": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "ceremonySummary": { "type": "string" },
+        "cityOrArea": { "type": "string" },
+        "contactNumbers": { "type": "string" },
+        "mapsUrl": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid", "authorName", "category", "language", "deceasedName",
+        "heading", "bodyText", "ceremonySummary", "cityOrArea",
+        "contactNumbers", "mapsUrl", "pinned", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicNoticeComment": {
+      "title": "Public Notice Comment",
+      "description": "Public condolence message or community comment posted on any public notice across all six categories.",
+      "type": "object",
+      "properties": {
+        "noticeId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["noticeId", "authorUid", "authorName", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccessProfile" },
+      "description": "Per-user profile strictly scoped to request.auth.uid == userId."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Append-only UPI receipt records owned by userId."
+    },
+    "/appConfig/global": {
+      "schema": { "$ref": "#/entities/AppLiveConfig" },
+      "description": "Admin-managed live announcement and Play Store version update banner readable by all signed-in users and writable only by admin."
+    },
+    "/publicNotices/{noticeId}": {
+      "schema": { "$ref": "#/entities/PublicNotice" },
+      "description": "Community public notices feed readable by all signed-in users, creatable by authors, and moderatable by admin."
+    },
+    "/publicNotices/{noticeId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PublicNoticeComment" },
+      "description": "Public condolence comments on a notice, readable by signed-in users, creatable by authenticated authors, and deletable by author or admin."
+    }
+  }
+}

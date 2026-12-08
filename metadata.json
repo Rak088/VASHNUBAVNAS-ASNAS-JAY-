@@ -1,0 +1,6 @@
+{
+  "name": "Vasnubawans Asnas Jay",
+  "description": "Create and share professional newspaper-style obituaries, memorial notices, and religious ceremony announcements with Google Maps locations and QR codes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
